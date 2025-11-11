@@ -1,14 +1,12 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { Routes, Route } from 'react-router-dom';
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Routes, Route } from "react-router-dom";
+import userEvent from "@testing-library/user-event"; // <-- Add this import
 
-import AllPerks from '../src/pages/AllPerks.jsx';
-import { renderWithRouter } from './utils/renderWithRouter.js';
+import AllPerks from "../src/pages/AllPerks.jsx";
+import { renderWithRouter } from "./utils/renderWithRouter.js";
 
-
-  
-
-describe('AllPerks page (Directory)', () => {
-  test('lists public perks and responds to name filtering', async () => {
+describe("AllPerks page (Directory)", () => {
+  test("lists public perks and responds to name filtering", async () => {
     // The seeded record gives us a deterministic expectation regardless of the
     // rest of the shared database contents.
     const seededPerk = global.__TEST_CONTEXT__.seededPerk;
@@ -18,7 +16,7 @@ describe('AllPerks page (Directory)', () => {
       <Routes>
         <Route path="/explore" element={<AllPerks />} />
       </Routes>,
-      { initialEntries: ['/explore'] }
+      { initialEntries: ["/explore"] }
     );
 
     // Wait for the baseline card to appear which guarantees the asynchronous
@@ -29,7 +27,7 @@ describe('AllPerks page (Directory)', () => {
 
     // Interact with the name filter input using the real value that
     // corresponds to the seeded record.
-    const nameFilter = screen.getByPlaceholderText('Enter perk name...');
+    const nameFilter = screen.getByPlaceholderText("Enter perk name...");
     fireEvent.change(nameFilter, { target: { value: seededPerk.title } });
 
     await waitFor(() => {
@@ -37,7 +35,7 @@ describe('AllPerks page (Directory)', () => {
     });
 
     // The summary text should continue to reflect the number of matching perks.
-    expect(screen.getByText(/showing/i)).toHaveTextContent('Showing');
+    expect(screen.getByText(/showing/i)).toHaveTextContent("Showing");
   });
 
   /*
@@ -50,8 +48,35 @@ describe('AllPerks page (Directory)', () => {
   - verify the summary text reflects the number of matching perks
   */
 
-  test('lists public perks and responds to merchant filtering', async () => {
-    // This will always fail until the TODO above is implemented.
-    expect(true).toBe(false);
+  test("lists public perks and responds to merchant filtering", async () => {
+    const seededPerk = global.__TEST_CONTEXT__.seededPerk;
+
+    renderWithRouter(
+      <Routes>
+        <Route path="/all-perks" element={<AllPerks />} />
+      </Routes>,
+      { initialEntries: ["/all-perks"] }
+    );
+
+    // Wait for the seeded perk to appear (fetch finished)
+    await waitFor(() => {
+      expect(screen.getByText(seededPerk.title)).toBeInTheDocument();
+    });
+
+    // Get the select dropdown - it's the one that has "All Merchants" as an option
+    const merchantFilter = screen.getByDisplayValue("All Merchants");
+
+    // Select the seeded perk's merchant from the dropdown
+    fireEvent.change(merchantFilter, {
+      target: { value: seededPerk.merchant },
+    });
+
+    // Wait for filtering to complete and verify the perk is still visible
+    await waitFor(() => {
+      expect(screen.getByText(seededPerk.title)).toBeInTheDocument();
+    });
+
+    // Verify the summary text is present
+    expect(screen.getByText(/showing/i)).toBeInTheDocument();
   });
 });
